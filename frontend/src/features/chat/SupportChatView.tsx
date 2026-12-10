@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { AssistantMascot } from '../../components/AssistantMascot';
-import { IconDocument, IconPanel, IconPaperclip, IconSend } from '../../components/Icons';
+import { IconArrowLeft, IconDocument, IconPanel, IconPaperclip, IconSend } from '../../components/Icons';
 import { ApiError, api } from '../../services/api';
 import type {
   ApprovalRequestModel,
@@ -31,6 +31,24 @@ function formatTime(iso: string): string {
   } catch {
     return '';
   }
+}
+
+function formatHumanReadableText(text: string): string {
+  if (!text) return '';
+  const cleanedLines = text
+    .split(/\r?\n/)
+    .map((raw) => {
+      let line = raw.trimEnd();
+      if (/^\s*[-*_]{3,}\s*$/.test(line)) return '';
+      line = line.replace(/^\s*#{1,6}\s+/, '');
+      line = line.replace(/^\s*[-*]\s+/, '• ');
+      line = line.replace(/\*\*/g, '').replace(/__/g, '').replace(/`/g, '');
+      line = line.replace(/(?<!\w)\*([^\n*]+?)\*(?!\w)/g, '$1');
+      line = line.replace(/\b([a-zA-Z0-9]+(?:_[a-zA-Z0-9]+)+)\b/g, (m) => m.replace(/_/g, ' '));
+      line = line.replace(/\s+--\s+/g, ': ');
+      return line;
+    });
+  return cleanedLines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
 function statusBadgeClass(status?: string | null): string {
@@ -149,7 +167,7 @@ export function SupportChatView({
   }
 
   return (
-    <div className="chat-layout-wrap" style={{ display: 'flex', height: '100%', minWidth: 0, flex: 1 }}>
+    <div className="chat-layout-wrap" style={{ display: 'flex', height: '100%', minHeight: 0, minWidth: 0, flex: 1, overflow: 'hidden' }}>
       <section className="main-stage chat-stage" style={{ flex: 1 }}>
         <header className="stage-header">
           <div className="stage-title-wrap">
@@ -323,72 +341,90 @@ export function SupportChatView({
 
       {contextOpen && conversation && (
         <aside className="context-panel" aria-label="Contextual workflow details">
-          <div className="context-section">
-            <div className="section-subhead">Issue Summary</div>
-            <div className="kv-grid">
-              <span className="kv-key">Category</span>
-              <span>{conversation.category.replace('_', ' ')}</span>
-              <span className="kv-key">Urgency</span>
-              <span className="tabular">{conversation.urgency}</span>
-              <span className="kv-key">Status</span>
-              <span>{conversation.workflow_status.replace(/_/g, ' ')}</span>
-              <span className="kv-key">Specialist</span>
-              <span>{conversation.selected_specialist || 'Pending triage'}</span>
+          <div className="context-panel-header">
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => setContextOpen(false)}
+              aria-label="Hide details"
+            >
+              <IconArrowLeft size={15} />
+              <span>Hide details</span>
+            </button>
+            <div className="stage-title-wrap">
+              <span className="stage-title">Context &amp; Workflow Details</span>
+              <span className="badge badge-navy">{conversation.category.replace(/_/g, ' ')}</span>
             </div>
           </div>
 
-          <div className="context-section">
-            <div className="section-subhead">Knowledge Sources ({conversation.latest_sources.length})</div>
-            {conversation.latest_sources.length === 0 ? (
-              <div className="composer-hint">No sources retrieved in the latest turn.</div>
-            ) : (
-              <div className="evidence-list">
-                {conversation.latest_sources.map((src, idx) => (
-                  <SourceCard key={`${src.document_id}-${idx}`} source={src} />
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div className="context-section">
-            <div className="section-subhead">Simulated Diagnostics ({conversation.latest_diagnostics.length})</div>
-            {conversation.latest_diagnostics.length === 0 ? (
-              <div className="composer-hint">No diagnostics run yet.</div>
-            ) : (
-              <div className="evidence-list">
-                {conversation.latest_diagnostics.map((diag) => (
-                  <div key={diag.request_id} className="diag-row">
-                    <div className="evidence-head">
-                      <strong>{diag.tool_name}</strong>
-                      <span className={statusBadgeClass(diag.status)}>{diag.status}</span>
-                    </div>
-                    <div>{diag.summary}</div>
-                    <div className="composer-hint tabular" style={{ marginTop: 4 }}>
-                      Simulated | {diag.request_id}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {conversation.ticket_id && (
+          <div className="context-panel-body">
             <div className="context-section">
-              <div className="section-subhead">Linked Ticket</div>
+              <div className="section-subhead">Issue Summary</div>
               <div className="kv-grid">
-                <span className="kv-key">Ticket ID</span>
-                <span className="tabular">{conversation.ticket_id}</span>
+                <span className="kv-key">Category</span>
+                <span>{conversation.category.replace(/_/g, ' ')}</span>
+                <span className="kv-key">Urgency</span>
+                <span className="tabular">{conversation.urgency}</span>
+                <span className="kv-key">Status</span>
+                <span>{conversation.workflow_status.replace(/_/g, ' ')}</span>
+                <span className="kv-key">Specialist</span>
+                <span>{conversation.selected_specialist || 'Pending triage'}</span>
               </div>
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                style={{ marginTop: 8, width: '100%' }}
-                onClick={() => onOpenTicket(conversation.ticket_id!)}
-              >
-                Open ticket detail
-              </button>
             </div>
-          )}
+
+            <div className="context-section">
+              <div className="section-subhead">Knowledge Sources ({conversation.latest_sources.length})</div>
+              {conversation.latest_sources.length === 0 ? (
+                <div className="composer-hint">No sources retrieved in the latest turn.</div>
+              ) : (
+                <div className="evidence-list">
+                  {conversation.latest_sources.map((src, idx) => (
+                    <SourceCard key={`${src.document_id}-${idx}`} source={src} />
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="context-section">
+              <div className="section-subhead">Simulated Diagnostics ({conversation.latest_diagnostics.length})</div>
+              {conversation.latest_diagnostics.length === 0 ? (
+                <div className="composer-hint">No diagnostics run yet.</div>
+              ) : (
+                <div className="evidence-list">
+                  {conversation.latest_diagnostics.map((diag) => (
+                    <div key={diag.request_id} className="diag-row">
+                      <div className="evidence-head">
+                        <strong>{diag.tool_name.replace(/_/g, ' ')}</strong>
+                        <span className={statusBadgeClass(diag.status)}>{diag.status}</span>
+                      </div>
+                      <div>{diag.summary}</div>
+                      <div className="composer-hint tabular" style={{ marginTop: 4 }}>
+                        Simulated | {diag.request_id}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {conversation.ticket_id && (
+              <div className="context-section">
+                <div className="section-subhead">Linked Ticket</div>
+                <div className="kv-grid">
+                  <span className="kv-key">Ticket ID</span>
+                  <span className="tabular">{conversation.ticket_id}</span>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  style={{ marginTop: 8 }}
+                  onClick={() => onOpenTicket(conversation.ticket_id!)}
+                >
+                  Open ticket detail
+                </button>
+              </div>
+            )}
+          </div>
         </aside>
       )}
     </div>
@@ -478,7 +514,7 @@ function MessageItem({ msg, user, decidingId, onDecision, onConfirmResolved, onO
               </div>
             )}
 
-            <div className="assistant-prose">{msg.content}</div>
+            <div className="assistant-prose">{formatHumanReadableText(msg.content)}</div>
 
             {msg.evidence_warning && (
               <div className="alert alert-warning" style={{ marginBottom: 0 }}>
@@ -505,7 +541,7 @@ function MessageItem({ msg, user, decidingId, onDecision, onConfirmResolved, onO
                     <div key={d.request_id} className="diag-row">
                       <div className="evidence-head">
                         <span>
-                          <strong>{d.tool_name}</strong> ({d.domain.replace('_', ' ')})
+                          <strong>{d.tool_name.replace(/_/g, ' ')}</strong> ({d.domain.replace(/_/g, ' ')})
                         </span>
                         <span className={statusBadgeClass(d.status)}>
                           Simulated: {d.status}
@@ -525,7 +561,7 @@ function MessageItem({ msg, user, decidingId, onDecision, onConfirmResolved, onO
               <div className="approval-box">
                 <div className="evidence-head">
                   <strong>
-                    Approval Gate: <span className="tabular">{approval.action_name}</span>
+                    Approval Gate: <span>{approval.action_name.replace(/_/g, ' ')}</span>
                   </strong>
                   <span className={statusBadgeClass(approval.status)}>{approval.status}</span>
                 </div>
@@ -566,7 +602,7 @@ function MessageItem({ msg, user, decidingId, onDecision, onConfirmResolved, onO
               <div className={`verification-box ${verification.verified ? 'passed' : 'failed'}`}>
                 <div className="evidence-head">
                   <strong>
-                    Post-Action Verification (<span className="tabular">{verification.check_name}</span>)
+                    Post-Action Verification (<span>{verification.check_name.replace(/_/g, ' ')}</span>)
                   </strong>
                   <span className={statusBadgeClass(verification.status)}>
                     {verification.status}

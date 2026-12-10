@@ -399,9 +399,11 @@ def _append_approval_outcome_to_conversation(
         )
     elif verif_res and verif_res.verified:
         resolution_status = "resolved"
+        action_label = exec_res.tool_name.replace("_", " ") if exec_res else "action"
+        check_label = verif_res.check_name.replace("_", " ")
         msg_text = (
-            f"Approved simulated action `{exec_res.tool_name if exec_res else ''}` completed, and independent verification "
-            f"(`{verif_res.check_name}`) passed: {verif_res.summary}\n\n"
+            f"Approved simulated action {action_label} completed, and independent verification "
+            f"({check_label}) passed: {verif_res.summary}\n\n"
             f"Please confirm whether your issue is now working as expected."
         )
     else:

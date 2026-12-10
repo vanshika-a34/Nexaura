@@ -30,11 +30,11 @@ export function AmbientBubbles({ cursor }: AmbientBubblesProps) {
     <div className="chat-ambient-bg" aria-hidden="true">
       <div className="ambient-bubble bubble-cyan" style={{ transform: bubbleOffset(cursor, 0.14, 0.22, 55) }} />
       <div className="ambient-bubble bubble-peach" style={{ transform: bubbleOffset(cursor, 0.54, 0.18, 55) }} />
-      <div className="ambient-bubble bubble-mint1" style={{ transform: bubbleOffset(cursor, 0.84, 0.16, 55) }} />
+      <div className="ambient-bubble bubble-mint1" style={{ transform: bubbleOffset(cursor, 0.84, 0.16, 68) }} />
       <div className="ambient-bubble bubble-lavender" style={{ transform: bubbleOffset(cursor, 0.86, 0.48, 55) }} />
       <div className="ambient-bubble bubble-mint2" style={{ transform: bubbleOffset(cursor, 0.14, 0.78, 55) }} />
-      <div className="ambient-bubble bubble-orange" style={{ transform: bubbleOffset(cursor, 0.45, 0.86, 58) }} />
-      <div className="ambient-bubble bubble-sky" style={{ transform: bubbleOffset(cursor, 0.78, 0.84, 65) }} />
+      <div className="ambient-bubble bubble-orange" style={{ transform: bubbleOffset(cursor, 0.45, 0.86, 68) }} />
+      <div className="ambient-bubble bubble-sky" style={{ transform: bubbleOffset(cursor, 0.78, 0.84, 68) }} />
       <div className="ambient-crescent" />
     </div>
   );

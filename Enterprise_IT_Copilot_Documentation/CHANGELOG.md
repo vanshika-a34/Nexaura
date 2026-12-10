@@ -36,6 +36,18 @@
 
 ## Implementation entries
 
+### 2026-12-10 — Full-Chat Context Overlay with Top Back (←) Hide Details Control
+- **Status:** Verified
+- **Summary:** Updated `.context-panel` in `app.css` and `SupportChatView.tsx` to open consistently as a full-area translucent overlay over the middle chat section across all conversations and viewport sizes, with a sticky top header featuring a `<- Hide details` button (`IconArrowLeft`).
+- **Files modified:** `frontend/src/components/Icons.tsx`, `frontend/src/features/chat/SupportChatView.tsx`, `frontend/src/styles/app.css`, `frontend/src/App.test.tsx`, `Enterprise_IT_Copilot_Documentation/CHANGELOG.md`
+- **Tests:** Frontend `npm run build` and `vitest run` (4/4 passed).
+
+### 2026-12-10 — Plain Human-Readable Assistant Responses & Chat Scroll Fix
+- **Status:** Verified
+- **Summary:** Added `clean_human_prose` in `backend/app/agents/llm.py` and updated LLM prompts/fallback strings in `specialists.py`, `graph.py`, and `approvals.py` so assistant responses avoid markdown symbols (`*`, `-`, `#`, `` ` ``) and raw underscores (`_`). Added `formatHumanReadableText` and underscore-free labels in `SupportChatView.tsx` so both new and previously saved conversations render cleanly. Fixed CSS grid/flex height constraints (`height: 100vh`, `grid-template-rows: minmax(0, 1fr)`, `min-height: 0`) in `app.css` and `SupportChatView.tsx` so long prior conversations scroll smoothly.
+- **Files modified:** `backend/app/agents/llm.py`, `backend/app/agents/specialists.py`, `backend/app/orchestration/graph.py`, `backend/app/security/approvals.py`, `frontend/src/features/chat/SupportChatView.tsx`, `frontend/src/styles/app.css`, `frontend/src/App.test.tsx`, `Enterprise_IT_Copilot_Documentation/CHANGELOG.md`
+- **Tests:** Backend `ruff check app` (0 errors) + `pytest -v` subset (9/9 passed); Frontend `npm run build` & `vitest run` (4/4 passed).
+
 ### 2026-12-09 — Delete Chat Feature & Real Priority Queue Ordering
 - **Status:** Verified
 - **Summary:** Added `DELETE /api/conversations/{conversation_id}` (owner-enforced, removes private conversation attachments from ChromaDB/disk/MongoDB, pending approvals, and conversation record with audit logging) and wired delete button in sidebar conversation history. Updated `list_tickets_for_user` in `backend/app/tickets/service.py` to sort active tickets (`Open`, `In Progress`, `Waiting for User`, `Escalated`) ahead of `Resolved`/`Closed` and order them by priority (`P1` -> `P2` -> `P3` -> `P4`). Added automated test `test_delete_conversation_and_priority_queue_ordering`.

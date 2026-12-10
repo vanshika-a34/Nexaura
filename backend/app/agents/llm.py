@@ -1,6 +1,7 @@
 """Configurable LLM provider adapter (Grok / OpenAI / Gemini) with deterministic offline fallback."""
 
 import json
+import re
 import time
 from typing import Optional
 
@@ -138,3 +139,29 @@ def safe_json_extract(text: Optional[str]) -> Optional[dict]:
         return parsed if isinstance(parsed, dict) else None
     except Exception:
         return None
+
+
+def clean_human_prose(text: str) -> str:
+    """Convert markdown/code-styled text into clean human-readable prose without *, -, _, #, or backticks."""
+    if not text:
+        return ""
+    lines = []
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        if re.match(r"^[-*_]{3,}$", line):
+            continue
+        # Strip markdown heading markers (#, ##, ###)
+        line = re.sub(r"^#{1,6}\s+", "", line)
+        # Convert markdown bullet prefixes (- or *) into clean bullet dot
+        line = re.sub(r"^[-*]\s+", "• ", line)
+        # Strip bold/italic asterisks and inline backticks
+        line = line.replace("**", "").replace("__", "").replace("`", "")
+        line = re.sub(r"(?<!\w)\*([^\n*]+?)\*(?!\w)", r"\1", line)
+        # Replace remaining snake_case identifiers with spaced words (while preserving URLs/emails)
+        line = re.sub(r"\b([a-zA-Z0-9]+(?:_[a-zA-Z0-9]+)+)\b", lambda m: m.group(1).replace("_", " "), line)
+        # Clean stray isolated dashes used as separators
+        line = re.sub(r"\s+--\s+", ": ", line)
+        lines.append(line)
+    cleaned = "\n".join(lines)
+    cleaned = re.sub(r"\n{3,}", "\n\n", cleaned)
+    return cleaned.strip()

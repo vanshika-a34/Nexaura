@@ -163,3 +163,17 @@ export function IconTrash({ size = 14, ...props }: IconProps) {
     </svg>
   );
 }
+
+export function IconArrowLeft({ size = 15, ...props }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true" {...props}>
+      <path
+        d="M12.5 8H3.5M7 4.5L3.5 8L7 11.5"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}

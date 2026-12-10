@@ -5,7 +5,7 @@ from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, Field
 
-from app.agents.llm import llm_adapter
+from app.agents.llm import clean_human_prose, llm_adapter
 from app.models.schemas import DiagnosticResult, SourceReference
 from app.tools.registry import execute_readonly_tool, get_allowed_tools_for_domain
 
@@ -91,10 +91,12 @@ def _synthesize_with_optional_llm(
         f"User issue: {user_message}\n\n"
         f"{evidence_block}\n\n"
         "Instructions: Provide a concise, helpful IT support response grounded strictly in the evidence and simulated diagnostics above. "
-        "Clearly state that diagnostics are simulated. Cite filenames when referencing documents. Do not invent facts or promise unexecuted actions."
+        "Clearly state that diagnostics are simulated. Cite filenames when referencing documents. Do not invent facts or promise unexecuted actions. "
+        "Write in plain human-readable text using short paragraphs and numbered steps (1., 2., 3.). "
+        "Do not use markdown asterisks (*), bullet dashes (-), hashtags (#), backticks (`), or underscores (_)."
     )
     llm_text = llm_adapter.generate_text(system_prompt=system_prompt, user_prompt=prompt)
-    return llm_text or fallback_summary
+    return clean_human_prose(llm_text or fallback_summary)
 
 
 class NetworkSpecialistAgent:

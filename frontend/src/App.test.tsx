@@ -1,5 +1,7 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+afterEach(cleanup);
 import { AssistantMascot } from './components/AssistantMascot';
 import { LoginView } from './features/auth/LoginView';
 import { SupportChatView } from './features/chat/SupportChatView';
@@ -40,7 +42,7 @@ const demoConversation: ConversationDetail = {
     {
       message_id: 'M2',
       role: 'assistant',
-      content: 'Checking simulated VPN gateway reachability.',
+      content: '**Checking** `reset_vpn_client_profile`\n- Step one\n### Next steps',
       created_at: '2026-12-09T10:01:00Z',
       selected_specialist: 'Network Specialist Agent',
       activity_trace: [],
@@ -95,5 +97,14 @@ describe('NEXAURA UI components', () => {
     expect(screen.getByLabelText(/Alex Rivera profile/i)).toBeTruthy();
     expect(screen.getByLabelText(/NEXAURA Assistant profile/i)).toBeTruthy();
     expect(screen.getByText(/My VPN is stuck on Connecting./i)).toBeTruthy();
+    expect(screen.getByText(/Checking reset vpn client profile/i)).toBeTruthy();
+    expect(screen.queryByText(/\*\*/)).toBeNull();
+
+    // Open full-chat context overlay and close via top <- Hide details button
+    fireEvent.click(screen.getByRole('button', { name: /Context/i }));
+    expect(screen.getByLabelText(/Contextual workflow details/i)).toBeTruthy();
+    const hideButtons = screen.getAllByRole('button', { name: /Hide details/i });
+    fireEvent.click(hideButtons[hideButtons.length - 1]);
+    expect(screen.queryByLabelText(/Contextual workflow details/i)).toBeNull();
   });
 });
